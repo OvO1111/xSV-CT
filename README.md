@@ -75,8 +75,8 @@ Any config entry can be overridden on the command line as `key=value`, for examp
 | `inference.guidance.phy_rows=all` | physics term on all detector rows per step instead of one random row |
 | `inference.scheduler=ddim inference.num_inference_steps=100` | faster, approximate sampling |
 
-`configs/sinoct.yaml` provides a cone-beam setting with the same structure. Geometries are `parallel`, `fan` or
-`cone` (flat or curved detector); for fan and cone beams the physics term rebins the measured and generated views to parallel beam.
+`configs/sinoct.yaml` provides a fan-beam setting with the same structure. Geometries are `parallel`, `fan` or
+`cone` (flat or curved detector); for fan and cone beams the physics term rebins the measured and generated views to parallel beam. Rebinning is less exact for non-parallel beam geometries as view sparsity grows (for example when the number of generated projections is small).
 
 ## Citation
 
