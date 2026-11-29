@@ -1,0 +1,87 @@
+# SinoCT, cone beam, 256 x 512 projections (mm)
+# Scanner: source-isocentre 541, source-detector 949, detector column 1.0239, columns offset by -1.25 pixels.
+geometry:
+  mode: cone
+  n_detector: [256, 512]
+  s_detector: [262.12, 524.24]  # 256 rows (pitch assumed equal to the column pitch) x 512 columns of 1.0239
+  n_voxel: [256, 512, 512]
+  s_voxel: [149.43, 286.76, 286.76] # rows scaled to the isocentre (x 541 / 949); in-plane = field of view of the fan
+  dsd: 949.
+  dso: 541.
+  offset_detector: [0., -1.25]   # central ray hits column 512 // 2 - 1.25
+
+data:
+  batch_size: 8
+  num_workers: 4
+  common:
+    data_dir: data/sinoct
+    n_angles_total: 984
+    resize_to: [984, 256, 512]
+    input_projection_min_max: [0., 5.]
+  train:
+    split: train
+    n_angles: 1
+    fixed_angle_per_case: true
+    return_all_views: false      # read only the selected view(s) from the archive
+  validation:
+    split: val
+    max_size: 32
+    n_angles: 8
+    fixed_angle_per_case: false
+    return_all_views: false
+
+model:
+  unet:
+    sample_size: [256, 512]
+    block_out_channels: [64, 128, 256, 512, 512]
+    cross_attention: [false, false, true, true, true]
+    layers_per_block: 2
+    head_channels: 64
+    pose_dim: 32
+    context_dim: 64
+    num_queries: 4
+    gradient_checkpointing: true
+    pose_time_embedding: true
+  scheduler:
+    num_train_timesteps: 1000
+    beta_schedule: scaled_linear
+    beta_start: 0.0015
+    beta_end: 0.0195
+    prediction_type: v_prediction
+    clip_sample: false
+    variance_type: fixed_large
+  optim: {lr: 4.0e-5, betas: [0.99, 0.999], weight_decay: 1.0e-5, warmup_steps: 1000}
+  use_ema: true
+  ema_decay: 0.9999
+  loss: l2
+  sample_every_n_epochs: 10
+
+train:
+  out_dir: outputs/sinoct
+  max_epochs: 300
+  precision: bf16
+  seed: 0
+  ckpt_every_n_epochs: 10
+  last_every_n_epochs: 1
+  gradient_clip_val: null
+  ddp: {}
+
+inference:
+  n_novel: 180
+  measured_arc: 180
+  scheduler: ddpm
+  num_inference_steps: 1000
+  eta: 1.0
+  chunk_size: 24                 # views per denoiser forward pass
+  use_ema: true
+  recon_flip: [0, 1, 2]
+  guidance:
+    lr: 5.0e-2                   # guidance step size
+    adam_betas: [0.5, 0.9]
+    lambda_geo: 1.0e-1
+    lambda_phy: 1.0              # applied after fan-to-parallel rebinning
+    w_fidelity: 1.0
+    w_coherency: 1.0
+    w_tv: 1.0e-3
+    moment_order: 20
+    phy_rows: random

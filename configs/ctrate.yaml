@@ -1,0 +1,85 @@
+# CT-RATE, parallel beam, 256 x 256 projections
+geometry:
+  mode: parallel
+  n_detector: [256, 256]
+  s_detector: [2, 2]
+  n_voxel: [256, 256, 256]
+  s_voxel: [2, 2, 2]
+
+data:
+  batch_size: 8                  # cases per GPU; each contributes n_angles projections
+  num_workers: 4
+  common:
+    data_dir: data/ctrate_projections       # --out_dir of simulate.py
+    n_angles_total: 360          # views stored per case, view i at i * 360 / A degrees
+    input_projection_min_max: [5.0e4, 3.5e5]   # mapped linearly to [-1, 1]
+  train:
+    split: train
+    max_size: 4200               # number of training cases (first in sorted order)
+    n_angles: 1                  # one projection per training case
+    fixed_angle_per_case: true   # fixed once (seeded) for the whole training
+    return_all_views: false      # read only the selected view(s) from the archive
+  validation:
+    split: val
+    max_size: 32
+    n_angles: 8
+    fixed_angle_per_case: false
+    return_all_views: false
+
+model:
+  unet:
+    sample_size: [256, 256]
+    block_out_channels: [64, 128, 256, 512, 512]
+    cross_attention: [false, false, true, true, true]    # pose injection per resolution level
+    layers_per_block: 2
+    head_channels: 64
+    pose_dim: 32                 # sinusoidal pose encoding size
+    context_dim: 64              # per-layer pose feature size
+    num_queries: 4               # learnable queries Q_l per layer
+    gradient_checkpointing: true
+    pose_time_embedding: true    # also add the pose encoding to the timestep embedding
+  scheduler:                     # diffusers DDPMScheduler
+    num_train_timesteps: 1000
+    beta_schedule: scaled_linear
+    beta_start: 0.0015
+    beta_end: 0.0195
+    prediction_type: v_prediction
+    clip_sample: false
+    variance_type: fixed_large
+  optim: {lr: 4.0e-5, betas: [0.99, 0.999], weight_decay: 1.0e-5, warmup_steps: 1000}
+  use_ema: true
+  ema_decay: 0.9999
+  loss: l2
+  sample_every_n_epochs: 10      # unguided sample grid in lightning_logs/
+
+train:
+  out_dir: outputs/ctrate
+  max_epochs: 300
+  precision: bf16
+  seed: 0
+  ckpt_every_n_epochs: 10
+  last_every_n_epochs: 1         # rolling resume checkpoint; >1 writes last-epoch=N.ckpt only every N epochs
+  gradient_clip_val: null
+  ddp: {}                        # DDPStrategy kwargs, e.g. {find_unused_parameters: false, comm_hook: bf16}
+
+inference:
+  n_novel: 180                   # N generated views, uniform over 360 deg
+  measured_arc: 180              # measured views uniform over [0, arc): 4 views -> 0/45/90/135 deg
+  scheduler: ddpm                # 'ddim' for fewer steps
+  num_inference_steps: 1000
+  eta: 1.0                       # only used by ddim
+  chunk_size: 48                 # views per denoiser forward pass
+  use_ema: true
+  recon_flip: [0, 1, 2]          # stored projections are flip_HW(A y): maps A† output onto the reference volume
+  recon_to_hu: [256, -1024]      # stored projections = 256 A(HU + 1024): HU = A†(P) / 256 - 1024
+  eval_window: [-1024, 2048]     # HU window for reconstruction metrics
+  guidance:
+    lr: 5.0e-2                   # guidance step size
+    adam_betas: [0.5, 0.9]
+    lambda_geo: 1.0e-1           # geometric consistency weight
+    lambda_phy: 1.0              # physics consistency weight
+    w_fidelity: 1.0              # measurement fidelity term of L_geo
+    w_coherency: 1.0             # novel-view coherency term of L_geo
+    w_tv: 1.0e-3                 # TV term of L_geo
+    moment_order: 20             # sinogram moment order
+    phy_rows: random             # one detector row (height Z) per step; 'all' uses every row

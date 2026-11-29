@@ -1,0 +1,13 @@
+torch>=2.1
+torchvision
+diffusers>=0.31
+pytorch-lightning>=1.8,<2.0
+setuptools<81     # pytorch-lightning 1.x imports pkg_resources (removed in setuptools 81)
+omegaconf
+numpy
+scikit-image
+SimpleITK
+tqdm
+matplotlib       # visualize.py
+lpips            # optional, for the LPIPS metric
+# leaptorch      # LEAP differentiable projector, install from https://github.com/LLNL/LEAP
