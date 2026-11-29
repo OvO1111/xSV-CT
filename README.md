@@ -1,6 +1,6 @@
 # xSV-CT: Extremely Sparse-View CT via Pose-Aware Diffusion Priors
 
-[![arXiv](https://img.shields.io/badge/arXiv-XXXX.XXXXX-b31b1b.svg)](https://arxiv.org/abs/XXXX.XXXXX)
+[![arXiv](https://img.shields.io/badge/arXiv-2610.38319-b31b1b.svg)](https://arxiv.org/abs/2610.38319)
 [![NeurIPS 2026](https://img.shields.io/badge/NeurIPS-2026-4b44ce.svg)](https://neurips.cc/virtual/2026/poster/153894)
 
 A pose-aware diffusion model is trained on 2D projections, one projection per training case. At inference
