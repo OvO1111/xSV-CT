@@ -81,11 +81,13 @@ Any config entry can be overridden on the command line as `key=value`, for examp
 ## Citation
 
 ```bibtex
-@inproceedings{dai2026xsvct,
-  title     = {Extremely Sparse-View Computed Tomography from 2D Projections via Pose-Aware Diffusion Priors},
-  author    = {Dai, Linrui and Liang, Jinxiu and Zhou, Chu and Yamaguchi, Mae and Takahashi, Ryuya and Sato, Imari},
-  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
-  year      = {2026}
+@inproceedings{
+    dai2026extremely,
+    title={Extremely Sparse-View Computed Tomography from 2D Projections via Pose-Aware Diffusion Priors},
+    author={Linrui, Dai and Jinxiu, Liang and Chu, Zhou and Mae, Yamaguchi and Ryuya, Takahashi and Imari, Sato},
+    booktitle={The Fortieth Annual Conference on Neural Information Processing Systems},
+    year={2026},
+    url={https://openreview.net/forum?id=HvYYOiRYrE}
 }
 ```
 
